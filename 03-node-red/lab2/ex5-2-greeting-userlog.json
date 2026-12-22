@@ -1,0 +1,224 @@
+[
+    {
+        "id": "840ef0e7efc69d77",
+        "type": "tab",
+        "label": "Exercise 5-2",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "6e0f30d1e29cf54d",
+        "type": "chatbot-telegram-receive",
+        "z": "840ef0e7efc69d77",
+        "bot": "e145681d1fc7e143",
+        "botProduction": "e145681d1fc7e143",
+        "x": 150,
+        "y": 200,
+        "wires": [
+            [
+                "355a577c0c0a8a9d",
+                "5d1881d8f354fca0"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "355a577c0c0a8a9d",
+        "type": "debug",
+        "z": "840ef0e7efc69d77",
+        "name": "Show Incoming Msg!",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 700,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "5d1881d8f354fca0",
+        "type": "function",
+        "z": "840ef0e7efc69d77",
+        "name": "Multi-Output Compute Answer",
+        "func": "let username = null;\n\nif (msg.payload.content == \"What's your name?\") {\n    //Reply directly in a message function\n    msg.payload.content = \"I am the NSDS Telegram Bot!\";\n    // will return outside of the else-ifs\n} else if (msg.payload.content == \"What is the temperature in Milan?\") {\n    return [msg, null, null, null];\n} else if (msg.payload.content == \"What is the temperature in Rome?\") {\n    return [null, msg, null, null];\n}\nelse if (msg.payload.content.startsWith(\"My name is \")){\n    username = msg.payload.content.substring(11).replace(\"!\", \"\")\n    msg.payload.content = \"Hello \" + username + \"!\";\n} else {\n    msg.payload.content = \"I don't get what you're asking...\";\n    // will return outside of the else-ifs\n}\n\ndelete msg.ts; // timestamp of the received message, it does not belong to the reply\ndelete msg.transport; // the channel the message came from (\"telegram\"), the Telegram Sender sets it again by itself\nmsg.payload.inbound = false; // a received message has inbound = true. false means \"this is a message to send\":\nmsg.payload.fallback = null; // no alternative text for clients that cannot show the content\n\nif(username !== null){\n    return [null, null, msg, {payload: username}];\n}\nreturn [null,null,msg, null];",
+        "outputs": 4,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 280,
+        "wires": [
+            [
+                "1acd33b3f20c811e"
+            ],
+            [
+                "06e121c7400842ad"
+            ],
+            [
+                "a150bc805da1e7e9"
+            ],
+            [
+                "4fd82e62a40949ae"
+            ]
+        ]
+    },
+    {
+        "id": "a150bc805da1e7e9",
+        "type": "chatbot-telegram-send",
+        "z": "840ef0e7efc69d77",
+        "bot": "e145681d1fc7e143",
+        "botProduction": "e145681d1fc7e143",
+        "track": false,
+        "passThrough": false,
+        "errorOutput": false,
+        "outputs": 0,
+        "x": 1690,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "1acd33b3f20c811e",
+        "type": "openweathermap",
+        "z": "840ef0e7efc69d77",
+        "name": "Weather Milan",
+        "wtype": "current",
+        "lon": "",
+        "lat": "",
+        "city": "Milan",
+        "country": "Italy",
+        "language": "en",
+        "x": 820,
+        "y": 260,
+        "wires": [
+            [
+                "0308e92098eb2218"
+            ]
+        ]
+    },
+    {
+        "id": "06e121c7400842ad",
+        "type": "openweathermap",
+        "z": "840ef0e7efc69d77",
+        "name": "Weather Rome",
+        "wtype": "current",
+        "lon": "",
+        "lat": "",
+        "city": "Rome",
+        "country": "Italy",
+        "language": "en",
+        "x": 820,
+        "y": 380,
+        "wires": [
+            [
+                "0588dc98253805ef"
+            ]
+        ]
+    },
+    {
+        "id": "0308e92098eb2218",
+        "type": "function",
+        "z": "840ef0e7efc69d77",
+        "name": "slice temp Milan",
+        "func": "msg.payload = {\n    tempc : msg.payload.tempc,\n    city : msg.payload.location,\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1140,
+        "y": 260,
+        "wires": [
+            [
+                "f695aac208af3ac6"
+            ]
+        ]
+    },
+    {
+        "id": "0588dc98253805ef",
+        "type": "function",
+        "z": "840ef0e7efc69d77",
+        "name": "slice temp Rome",
+        "func": "msg.payload = {\n    tempc: msg.payload.tempc,\n    city: msg.payload.location,\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1130,
+        "y": 380,
+        "wires": [
+            [
+                "f695aac208af3ac6"
+            ]
+        ]
+    },
+    {
+        "id": "f695aac208af3ac6",
+        "type": "chatbot-message",
+        "z": "840ef0e7efc69d77",
+        "name": "",
+        "message": [
+            {
+                "message": "The current temperature in {{payload.city}} is {{payload.tempc}}C"
+            }
+        ],
+        "language": "none",
+        "x": 1390,
+        "y": 320,
+        "wires": [
+            [
+                "a150bc805da1e7e9"
+            ]
+        ]
+    },
+    {
+        "id": "4fd82e62a40949ae",
+        "type": "file",
+        "z": "840ef0e7efc69d77",
+        "name": "",
+        "filename": "userlog.txt",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 750,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "e145681d1fc7e143",
+        "type": "chatbot-telegram-node",
+        "botname": "Node-RED Lab",
+        "polling": "1000",
+        "store": "",
+        "debug": false,
+        "skipMediaFiles": false,
+        "webHook": "",
+        "connectMode": "polling",
+        "storeMessages": true,
+        "enableMissionControl": false,
+        "inspectMessages": true,
+        "chatbotId": ""
+    },
+    {
+        "id": "71f5601c007140c6",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-chatbot": "2.0.8",
+            "node-red-node-openweathermap": "1.0.1"
+        }
+    }
+]

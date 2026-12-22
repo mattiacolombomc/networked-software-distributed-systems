@@ -1,0 +1,387 @@
+[
+    {
+        "id": "23b3b3c7e02798ee",
+        "type": "tab",
+        "label": "Lab1 Ex2 (mean, files)",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "72ede081ea58e384",
+        "type": "comment",
+        "z": "23b3b3c7e02798ee",
+        "name": "At start: empty the two files (as the lecturer's counterWithFile initializes its file)",
+        "info": "",
+        "x": 330,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "c92055a9f609e63c",
+        "type": "inject",
+        "z": "23b3b3c7e02798ee",
+        "name": "initialize at start",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 150,
+        "y": 80,
+        "wires": [
+            [
+                "f1689d53e76d14df",
+                "27086c7ea9661055"
+            ]
+        ]
+    },
+    {
+        "id": "9ed606d001b50e10",
+        "type": "comment",
+        "z": "23b3b3c7e02798ee",
+        "name": "Flow 1: every minute, mean of the current and the previous temperature",
+        "info": "",
+        "x": 320,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "ffcc87e7f3e1bea2",
+        "type": "inject",
+        "z": "23b3b3c7e02798ee",
+        "name": "every minute",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 220,
+        "wires": [
+            [
+                "7c5f113c0f74b467"
+            ]
+        ]
+    },
+    {
+        "id": "7c5f113c0f74b467",
+        "type": "openweathermap",
+        "z": "23b3b3c7e02798ee",
+        "name": "MilanWeather",
+        "wtype": "current",
+        "lon": "",
+        "lat": "",
+        "city": "Milan",
+        "country": "IT",
+        "language": "en",
+        "x": 320,
+        "y": 220,
+        "wires": [
+            [
+                "6a4210792c27796c"
+            ]
+        ]
+    },
+    {
+        "id": "6a4210792c27796c",
+        "type": "function",
+        "z": "23b3b3c7e02798ee",
+        "name": "keep current temperature",
+        "func": "// the read file node replaces msg.payload: keep the current temperature in another property\nmsg.current = msg.payload.tempc\nreturn msg",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 220,
+        "wires": [
+            [
+                "13f81eedb1e5b5a7"
+            ]
+        ]
+    },
+    {
+        "id": "13f81eedb1e5b5a7",
+        "type": "file in",
+        "z": "23b3b3c7e02798ee",
+        "name": "read previous temperature",
+        "filename": "lab1-ex2-last-temperature.txt",
+        "filenameType": "str",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 810,
+        "y": 220,
+        "wires": [
+            [
+                "a4535638e1f28589"
+            ]
+        ]
+    },
+    {
+        "id": "a4535638e1f28589",
+        "type": "function",
+        "z": "23b3b3c7e02798ee",
+        "name": "temperature function",
+        "func": "let currentTemp = msg.current\n\n// the file content is a string: it is empty until a temperature has been saved\nlet previousTemp = currentTemp\nif (msg.payload !== \"\") {\n    previousTemp = Number(msg.payload)\n}\n\nlet avgTemp = (currentTemp + previousTemp)/2\n\n// output 1: current temperature, saved as previous value for the next reading\n// output 2: mean, saved for the other two flows\nreturn [{ payload: currentTemp }, { payload: avgTemp }]",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 320,
+        "y": 320,
+        "wires": [
+            [
+                "f1689d53e76d14df"
+            ],
+            [
+                "27086c7ea9661055",
+                "bf3847aacaa5814e"
+            ]
+        ]
+    },
+    {
+        "id": "f1689d53e76d14df",
+        "type": "file",
+        "z": "23b3b3c7e02798ee",
+        "name": "save current temperature",
+        "filename": "lab1-ex2-last-temperature.txt",
+        "filenameType": "str",
+        "appendNewline": false,
+        "createDir": false,
+        "overwriteFile": "true",
+        "encoding": "none",
+        "x": 610,
+        "y": 300,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "27086c7ea9661055",
+        "type": "file",
+        "z": "23b3b3c7e02798ee",
+        "name": "save mean",
+        "filename": "lab1-ex2-mean-temperature.txt",
+        "filenameType": "str",
+        "appendNewline": false,
+        "createDir": false,
+        "overwriteFile": "true",
+        "encoding": "none",
+        "x": 560,
+        "y": 360,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "bf3847aacaa5814e",
+        "type": "debug",
+        "z": "23b3b3c7e02798ee",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 560,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "a7e4ba9bd24bc849",
+        "type": "comment",
+        "z": "23b3b3c7e02798ee",
+        "name": "Flow 2: every two minutes, print the mean",
+        "info": "",
+        "x": 250,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "13918b5fa1cac784",
+        "type": "inject",
+        "z": "23b3b3c7e02798ee",
+        "name": "every 2 minutes",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "120",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 560,
+        "wires": [
+            [
+                "961541d0d7c4aef9"
+            ]
+        ]
+    },
+    {
+        "id": "961541d0d7c4aef9",
+        "type": "file in",
+        "z": "23b3b3c7e02798ee",
+        "name": "read mean",
+        "filename": "lab1-ex2-mean-temperature.txt",
+        "filenameType": "str",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 340,
+        "y": 560,
+        "wires": [
+            [
+                "f95ff35608e60708"
+            ]
+        ]
+    },
+    {
+        "id": "f95ff35608e60708",
+        "type": "debug",
+        "z": "23b3b3c7e02798ee",
+        "name": "mean",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 550,
+        "y": 560,
+        "wires": []
+    },
+    {
+        "id": "b27fc6c9b0a7336b",
+        "type": "comment",
+        "z": "23b3b3c7e02798ee",
+        "name": "Flow 3: alert if the mean is higher than 10",
+        "info": "",
+        "x": 250,
+        "y": 640,
+        "wires": []
+    },
+    {
+        "id": "fc9a3e5c936019c6",
+        "type": "inject",
+        "z": "23b3b3c7e02798ee",
+        "name": "every 5 seconds",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 700,
+        "wires": [
+            [
+                "47ebddf9999a312a"
+            ]
+        ]
+    },
+    {
+        "id": "47ebddf9999a312a",
+        "type": "file in",
+        "z": "23b3b3c7e02798ee",
+        "name": "read mean",
+        "filename": "lab1-ex2-mean-temperature.txt",
+        "filenameType": "str",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 340,
+        "y": 700,
+        "wires": [
+            [
+                "42feaa0587f71462"
+            ]
+        ]
+    },
+    {
+        "id": "42feaa0587f71462",
+        "type": "function",
+        "z": "23b3b3c7e02798ee",
+        "name": "function 1",
+        "func": "if (Number(msg.payload) > 10){\n    msg.payload = \"alert!\"\n    return msg\n}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 540,
+        "y": 700,
+        "wires": [
+            [
+                "3dcae7f4dbaad1a8"
+            ]
+        ]
+    },
+    {
+        "id": "3dcae7f4dbaad1a8",
+        "type": "debug",
+        "z": "23b3b3c7e02798ee",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 740,
+        "y": 700,
+        "wires": []
+    },
+    {
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-openweathermap": "1.0.1"
+        },
+        "id": "3654816a742cbb8c"
+    }
+]

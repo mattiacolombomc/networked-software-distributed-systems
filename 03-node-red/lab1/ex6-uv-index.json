@@ -1,0 +1,202 @@
+[
+    {
+        "id": "9795826d710dbc01",
+        "type": "tab",
+        "label": "Lab1 Ex6 (UV index)",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "8ca6a65691c88f1e",
+        "type": "comment",
+        "z": "9795826d710dbc01",
+        "name": "Exercise 6: on click, current UV index and mean of the rest of the day; log the index if above a threshold",
+        "info": "",
+        "x": 420,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "d2594f4225f3251a",
+        "type": "inject",
+        "z": "9795826d710dbc01",
+        "name": "click to read",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 160,
+        "wires": [
+            [
+                "990df6a8c47adf93"
+            ]
+        ]
+    },
+    {
+        "id": "990df6a8c47adf93",
+        "type": "http request",
+        "z": "9795826d710dbc01",
+        "name": "UV index",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "https://currentuvindex.com/api/v1/uvi?latitude=45.4643&longitude=9.1895",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 320,
+        "y": 160,
+        "wires": [
+            [
+                "731bf19109fb80e2",
+                "c2d57098de4ed6f1"
+            ]
+        ]
+    },
+    {
+        "id": "731bf19109fb80e2",
+        "type": "debug",
+        "z": "9795826d710dbc01",
+        "name": "request output",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 540,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "c2d57098de4ed6f1",
+        "type": "function",
+        "z": "9795826d710dbc01",
+        "name": "separate current and forecast",
+        "func": "// output 1: the current index\n// output 2: the forecast, with the day of the current reading (the API gives times in UTC)\nlet currentMsg = {\n    payload: msg.payload.now.uvi,\n}\nlet forecastMsg = {\n    payload: msg.payload.forecast,\n    today: msg.payload.now.time.substring(0, 10),\n}\nreturn [currentMsg, forecastMsg]",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 160,
+        "wires": [
+            [
+                "f0d11957b1349372",
+                "2f716ff407777568"
+            ],
+            [
+                "ca7a26383181fbb3"
+            ]
+        ]
+    },
+    {
+        "id": "f0d11957b1349372",
+        "type": "debug",
+        "z": "9795826d710dbc01",
+        "name": "current UV index",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 880,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "2f716ff407777568",
+        "type": "function",
+        "z": "9795826d710dbc01",
+        "name": "above threshold?",
+        "func": "// threshold set by hand\nconst threshold = 3\n\nif (msg.payload > threshold) {\n    return msg\n}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 880,
+        "y": 180,
+        "wires": [
+            [
+                "0f01c3e84586c9e3"
+            ]
+        ]
+    },
+    {
+        "id": "0f01c3e84586c9e3",
+        "type": "file",
+        "z": "9795826d710dbc01",
+        "name": "log index onto file",
+        "filename": "lab1-ex6-uv-log.txt",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": false,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 1100,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ca7a26383181fbb3",
+        "type": "function",
+        "z": "9795826d710dbc01",
+        "name": "mean of the rest of the day",
+        "func": "// mean of the forecast values of the same day as the current reading\nlet sum = 0\nlet count = 0\nfor (let i = 0; i < msg.payload.length; i++) {\n    if (msg.payload[i].time.substring(0, 10) === msg.today) {\n        sum = sum + msg.payload[i].uvi\n        count = count + 1\n    }\n}\n\nif (count === 0) {\n    msg.payload = \"no forecast left for today\"\n    return msg\n}\n\nmsg.payload = sum / count\nreturn msg",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 880,
+        "y": 260,
+        "wires": [
+            [
+                "72c5c97ec9d820f9"
+            ]
+        ]
+    },
+    {
+        "id": "72c5c97ec9d820f9",
+        "type": "debug",
+        "z": "9795826d710dbc01",
+        "name": "mean rest of the day",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1140,
+        "y": 260,
+        "wires": []
+    }
+]

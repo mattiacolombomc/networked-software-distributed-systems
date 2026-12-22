@@ -1,0 +1,271 @@
+[
+    {
+        "id": "90ecc9c77f327225",
+        "type": "tab",
+        "label": "Lab1 Ex3 (mean, context)",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "83c1c39bb3f18e6f",
+        "type": "comment",
+        "z": "90ecc9c77f327225",
+        "name": "Flow 1: every minute, mean of the current and the previous temperature",
+        "info": "",
+        "x": 320,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "3d313c0a3ee8d15f",
+        "type": "inject",
+        "z": "90ecc9c77f327225",
+        "name": "every minute",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 120,
+        "wires": [
+            [
+                "7c24ffe10b1accfe"
+            ]
+        ]
+    },
+    {
+        "id": "7c24ffe10b1accfe",
+        "type": "openweathermap",
+        "z": "90ecc9c77f327225",
+        "name": "MilanWeather",
+        "wtype": "current",
+        "lon": "",
+        "lat": "",
+        "city": "Milan",
+        "country": "IT",
+        "language": "en",
+        "x": 320,
+        "y": 120,
+        "wires": [
+            [
+                "745e8ac7fd019e80",
+                "8aa839fc0be2a236"
+            ]
+        ]
+    },
+    {
+        "id": "8aa839fc0be2a236",
+        "type": "debug",
+        "z": "90ecc9c77f327225",
+        "name": "debug 3",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 540,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "745e8ac7fd019e80",
+        "type": "function",
+        "z": "90ecc9c77f327225",
+        "name": "temperature function",
+        "func": "let currentTemp = msg.payload.tempc\n\n// first reading: there is no previous temperature yet (node context: only this node uses it)\nif (context.get(\"temperature\") === undefined) {\n    context.set(\"temperature\", currentTemp);\n}\n\nlet avgTemp = (currentTemp + context.get(\"temperature\"))/2\n\ncontext.set(\"temperature\", currentTemp)\n\n// global context: the other two flows read the mean from here\nglobal.set(\"avgTemperature\", avgTemp)\n\nmsg.payload = avgTemp\nreturn msg",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 120,
+        "wires": [
+            [
+                "c7fff380fc7478a4"
+            ]
+        ]
+    },
+    {
+        "id": "c7fff380fc7478a4",
+        "type": "debug",
+        "z": "90ecc9c77f327225",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 790,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "6dac0dcab008f038",
+        "type": "comment",
+        "z": "90ecc9c77f327225",
+        "name": "Flow 2: every two minutes, print the mean",
+        "info": "",
+        "x": 250,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "a0dd4a82d7002e66",
+        "type": "inject",
+        "z": "90ecc9c77f327225",
+        "name": "every 2 minutes",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "120",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 280,
+        "wires": [
+            [
+                "279443ac6dae86d3"
+            ]
+        ]
+    },
+    {
+        "id": "279443ac6dae86d3",
+        "type": "function",
+        "z": "90ecc9c77f327225",
+        "name": "read mean",
+        "func": "msg.payload = global.get(\"avgTemperature\")\nreturn msg",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 280,
+        "wires": [
+            [
+                "e1a42db082875925"
+            ]
+        ]
+    },
+    {
+        "id": "e1a42db082875925",
+        "type": "debug",
+        "z": "90ecc9c77f327225",
+        "name": "mean",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 540,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "a75fbf3b88997895",
+        "type": "comment",
+        "z": "90ecc9c77f327225",
+        "name": "Flow 3: alert if the mean is higher than 10",
+        "info": "",
+        "x": 250,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "2b72fd098531b085",
+        "type": "inject",
+        "z": "90ecc9c77f327225",
+        "name": "every 5 seconds",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 440,
+        "wires": [
+            [
+                "44a6f8a30b669911"
+            ]
+        ]
+    },
+    {
+        "id": "44a6f8a30b669911",
+        "type": "function",
+        "z": "90ecc9c77f327225",
+        "name": "function 1",
+        "func": "if (Number(global.get(\"avgTemperature\")) > 10){\n    msg.payload = \"alert!\"\n    return msg\n}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 440,
+        "wires": [
+            [
+                "2f34d301f91c6dd0"
+            ]
+        ]
+    },
+    {
+        "id": "2f34d301f91c6dd0",
+        "type": "debug",
+        "z": "90ecc9c77f327225",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 540,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-openweathermap": "1.0.1"
+        },
+        "id": "5538710dc0103360"
+    }
+]

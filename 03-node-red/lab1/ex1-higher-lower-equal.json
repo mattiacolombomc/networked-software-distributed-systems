@@ -1,0 +1,245 @@
+[
+    {
+        "id": "1c10d9139d519665",
+        "type": "tab",
+        "label": "Lab1 Ex1 (higher / lower / equal)",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "0e6d05cdb9b8e537",
+        "type": "comment",
+        "z": "1c10d9139d519665",
+        "name": "Exercise 1: every minute, compare temperature and humidity with the previous reading",
+        "info": "",
+        "x": 370,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "8331009739edcf13",
+        "type": "inject",
+        "z": "1c10d9139d519665",
+        "name": "every minute",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 220,
+        "wires": [
+            [
+                "29327a924d9c353e"
+            ]
+        ]
+    },
+    {
+        "id": "29327a924d9c353e",
+        "type": "openweathermap",
+        "z": "1c10d9139d519665",
+        "name": "MilanWeather",
+        "wtype": "current",
+        "lon": "",
+        "lat": "",
+        "city": "Milan",
+        "country": "IT",
+        "language": "en",
+        "x": 320,
+        "y": 220,
+        "wires": [
+            [
+                "da3889280a3cfc69",
+                "01242dcf02b57290",
+                "ab4fa57d3875c09b"
+            ]
+        ]
+    },
+    {
+        "id": "ab4fa57d3875c09b",
+        "type": "debug",
+        "z": "1c10d9139d519665",
+        "name": "weather output",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 540,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "da3889280a3cfc69",
+        "type": "function",
+        "z": "1c10d9139d519665",
+        "name": "temperature function",
+        "func": "let currentTemp = msg.payload.tempc\n\n// first reading: there is no previous value yet\nif (context.get(\"temperature\") === undefined) {\n    context.set(\"temperature\", currentTemp);\n}\n\nlet previousTemp = context.get(\"temperature\")\n\n// save the latest value for the next reading\ncontext.set(\"temperature\", currentTemp)\n\nif (currentTemp > previousTemp) {\n    msg.payload = \"higher temperature\"\n    return [msg, null, null]\n} else if (currentTemp < previousTemp) {\n    msg.payload = \"lower temperature\"\n    return [null, msg, null]\n}\nelse {\n    msg.payload = \"equal temperature\"\n    return [null, null, msg]\n}",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 180,
+        "wires": [
+            [
+                "957532053228653c"
+            ],
+            [
+                "cb23a3f72ea31eb2"
+            ],
+            [
+                "7b60b83a47e34c55"
+            ]
+        ]
+    },
+    {
+        "id": "957532053228653c",
+        "type": "debug",
+        "z": "1c10d9139d519665",
+        "name": "temperature higher",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 820,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "cb23a3f72ea31eb2",
+        "type": "debug",
+        "z": "1c10d9139d519665",
+        "name": "temperature lower",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 820,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "7b60b83a47e34c55",
+        "type": "debug",
+        "z": "1c10d9139d519665",
+        "name": "temperature equal",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 820,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "01242dcf02b57290",
+        "type": "function",
+        "z": "1c10d9139d519665",
+        "name": "humidity function",
+        "func": "let currentHumidity = msg.payload.humidity\n\n// first reading: there is no previous value yet\nif (context.get(\"humidity\") === undefined) {\n    context.set(\"humidity\", currentHumidity);\n}\n\nlet previousHumidity = context.get(\"humidity\")\n\n// save the latest value for the next reading\ncontext.set(\"humidity\", currentHumidity)\n\nif (currentHumidity > previousHumidity) {\n    msg.payload = \"higher humidity\"\n    return [msg, null, null]\n} else if (currentHumidity < previousHumidity) {\n    msg.payload = \"lower humidity\"\n    return [null, msg, null]\n}\nelse {\n    msg.payload = \"equal humidity\"\n    return [null, null, msg]\n}",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 320,
+        "wires": [
+            [
+                "f2970562fa84e683"
+            ],
+            [
+                "e663cc86f03fe318"
+            ],
+            [
+                "b064c5efdbbd80ec"
+            ]
+        ]
+    },
+    {
+        "id": "f2970562fa84e683",
+        "type": "debug",
+        "z": "1c10d9139d519665",
+        "name": "humidity higher",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 810,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "e663cc86f03fe318",
+        "type": "debug",
+        "z": "1c10d9139d519665",
+        "name": "humidity lower",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 810,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "b064c5efdbbd80ec",
+        "type": "debug",
+        "z": "1c10d9139d519665",
+        "name": "humidity equal",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 810,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-openweathermap": "1.0.1"
+        },
+        "id": "188c51c0feb83941"
+    }
+]

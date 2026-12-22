@@ -1,0 +1,147 @@
+[
+    {
+        "id": "081410fedff7d6e8",
+        "type": "tab",
+        "label": "Lab1 Ex0 (high / low)",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "603bd52c9356f51a",
+        "type": "comment",
+        "z": "081410fedff7d6e8",
+        "name": "Exercise 0: click the inject, inspect the output, print high or low against a threshold",
+        "info": "",
+        "x": 380,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "a740ac09a07ea6f7",
+        "type": "inject",
+        "z": "081410fedff7d6e8",
+        "name": "click to read",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 140,
+        "wires": [
+            [
+                "135a36ff109a33b3"
+            ]
+        ]
+    },
+    {
+        "id": "135a36ff109a33b3",
+        "type": "openweathermap",
+        "z": "081410fedff7d6e8",
+        "name": "MilanWeather",
+        "wtype": "current",
+        "lon": "",
+        "lat": "",
+        "city": "Milan",
+        "country": "IT",
+        "language": "en",
+        "x": 320,
+        "y": 140,
+        "wires": [
+            [
+                "5ebf83d53fabdcaf",
+                "aaf00d11c18b047f"
+            ]
+        ]
+    },
+    {
+        "id": "aaf00d11c18b047f",
+        "type": "debug",
+        "z": "081410fedff7d6e8",
+        "name": "weather output",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 540,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "5ebf83d53fabdcaf",
+        "type": "function",
+        "z": "081410fedff7d6e8",
+        "name": "high or low",
+        "func": "if(msg.payload.tempc > 20 ){\n    msg.payload = \"high\"\n    return [msg, null]\n}else{\n    msg.payload = \"low\"\n    return [null,msg]\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 540,
+        "y": 140,
+        "wires": [
+            [
+                "01aab0127320e748"
+            ],
+            [
+                "1357339bf91e6cb9"
+            ]
+        ]
+    },
+    {
+        "id": "01aab0127320e748",
+        "type": "debug",
+        "z": "081410fedff7d6e8",
+        "name": "high",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 750,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "1357339bf91e6cb9",
+        "type": "debug",
+        "z": "081410fedff7d6e8",
+        "name": "low",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 750,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-openweathermap": "1.0.1"
+        },
+        "id": "d30a6d952a1043c8"
+    }
+]

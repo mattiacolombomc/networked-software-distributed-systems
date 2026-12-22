@@ -1,0 +1,198 @@
+[
+    {
+        "id": "514bea5c9f8da126",
+        "type": "tab",
+        "label": "eval23",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "98c47f1a2de7e568",
+        "type": "chatbot-telegram-receive",
+        "z": "514bea5c9f8da126",
+        "bot": "e145681d1fc7e143",
+        "botProduction": "e145681d1fc7e143",
+        "x": 190,
+        "y": 300,
+        "wires": [
+            [
+                "bcb8b3adb2ee1b0d"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "bcb8b3adb2ee1b0d",
+        "type": "function",
+        "z": "514bea5c9f8da126",
+        "name": "Parser",
+        "func": "const text = String(msg.payload.content).toLowerCase();\n\nlet type = null;\n// wind first: a wind query can also contain the word \"forecast\"\nif (text.includes(\"wind\")) type = \"wind\";\nelse if (text.includes(\"forecast\")) type = \"forecast\";\n\nlet days = null;\nif (text.includes(\"tomorrow\")) days = 1;\nelse if (text.includes(\"two days\")) days = 2;\n\nif (type !== null && days !== null) {\n    // the choices travel with the message: OpenWeather replaces msg.payload,\n    // so the next function reads type and days from msg.query\n    msg.query = { type: type, days: days };\n    if (text.includes(\"milan\")) return [msg, null, null];\n    if (text.includes(\"rome\")) return [null, msg, null];\n}\n\nmsg.payload.content = \"I don't get what you're asking... Try for example: forecast tomorrow in Milan, or: wind in two days in Rome\";\n\ndelete msg.ts;                  // timestamp of the received message\ndelete msg.transport;           // the Sender sets the channel again\nmsg.payload.inbound = false;    // false = this is a message TO SEND\nmsg.payload.fallback = null;    // no alternative text\nreturn [null, null, msg];       // to the Sender",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 300,
+        "wires": [
+            [
+                "481dc357689269c5"
+            ],
+            [
+                "f81c055c57373002"
+            ],
+            [
+                "046e46675163b5b4"
+            ]
+        ]
+    },
+    {
+        "id": "481dc357689269c5",
+        "type": "openweathermap",
+        "z": "514bea5c9f8da126",
+        "name": "5 days forecast Milan",
+        "wtype": "forecast",
+        "lon": "",
+        "lat": "",
+        "city": "Milan",
+        "country": "Italy",
+        "language": "en",
+        "x": 700,
+        "y": 240,
+        "wires": [
+            [
+                "a49e2cd4adbfd65b"
+            ]
+        ]
+    },
+    {
+        "id": "f81c055c57373002",
+        "type": "openweathermap",
+        "z": "514bea5c9f8da126",
+        "name": "5 days forecast Rome",
+        "wtype": "forecast",
+        "lon": "",
+        "lat": "",
+        "city": "Rome",
+        "country": "Italy",
+        "language": "en",
+        "x": 700,
+        "y": 380,
+        "wires": [
+            [
+                "a49e2cd4adbfd65b"
+            ]
+        ]
+    },
+    {
+        "id": "a49e2cd4adbfd65b",
+        "type": "function",
+        "z": "514bea5c9f8da126",
+        "name": "Strip correct forecast",
+        "func": "// payload is the list of 40 forecasts, one every 3 hours: 8 steps = 24 hours\nconst slot = msg.payload[8 * msg.query.days];\n\nlet value;\nif (msg.query.type === \"wind\") value = slot.wind.speed;\nelse value = slot.weather[0].description;\n\n// last answer given for the same question, whoever asked it\nconst key = msg.query.type + \"_\" + msg.location.city + \"_\" + msg.query.days;\nconst last = context.get(key);\n\nlet changed;\nif (last === undefined) changed = \"It is the first time I am asked!\";\nelse if (last === value) changed = \"It is the same as the last time I was asked!\";\nelse changed = \"It changed since the last time I was asked!\";\n\ncontext.set(key, value);\n\n// queries served in this minute, read and reset by the log function\nconst counter = msg.query.type + \"Count\";\nif (!flow.get(counter)) {\n    flow.set(counter, 0);\n}\nflow.set(counter, flow.get(counter) + 1);\n\nlet what = \"forecast\";\nif (msg.query.type === \"wind\") what = \"wind speed\";\n\nlet when = \"tomorrow\";\nif (msg.query.days === 2) when = \"in two days\";\n\n// fields for the Text node\nmsg.payload = {\n    what: what,\n    city: msg.location.city,\n    when: when,\n    value: value,\n    changed: changed\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 980,
+        "y": 280,
+        "wires": [
+            [
+                "5a52c11c6e9ebafd"
+            ]
+        ]
+    },
+    {
+        "id": "f560e24b13617415",
+        "type": "inject",
+        "z": "514bea5c9f8da126",
+        "name": "Every minute",
+        "props": [],
+        "repeat": "60",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 220,
+        "y": 520,
+        "wires": [
+            [
+                "0f7674a0bc881f62"
+            ]
+        ]
+    },
+    {
+        "id": "0f7674a0bc881f62",
+        "type": "function",
+        "z": "514bea5c9f8da126",
+        "name": "Queries of the last minute",
+        "func": "if (!flow.get(\"forecastCount\")) {\n    flow.set(\"forecastCount\", 0);\n}\nif (!flow.get(\"windCount\")) {\n    flow.set(\"windCount\", 0);\n}\n\nmsg.payload = new Date().toISOString() + \" forecast queries: \" + flow.get(\"forecastCount\") + \", wind queries: \" + flow.get(\"windCount\");\n\n// the next minute starts from zero\nflow.set(\"forecastCount\", 0);\nflow.set(\"windCount\", 0);\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 520,
+        "wires": [
+            [
+                "3fa3f327dfdea5aa"
+            ]
+        ]
+    },
+    {
+        "id": "3fa3f327dfdea5aa",
+        "type": "file",
+        "z": "514bea5c9f8da126",
+        "name": "",
+        "filename": "querylog.txt",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 740,
+        "y": 520,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "5a52c11c6e9ebafd",
+        "type": "chatbot-message",
+        "z": "514bea5c9f8da126",
+        "name": "",
+        "message": [
+            {
+                "message": "Expected {{payload.what}} in {{payload.city}} {{payload.when}} is {{payload.value}}! {{payload.changed}}"
+            }
+        ],
+        "language": "none",
+        "x": 1230,
+        "y": 280,
+        "wires": [
+            [
+                "046e46675163b5b4"
+            ]
+        ]
+    },
+    {
+        "id": "046e46675163b5b4",
+        "type": "chatbot-telegram-send",
+        "z": "514bea5c9f8da126",
+        "bot": "e145681d1fc7e143",
+        "botProduction": "e145681d1fc7e143",
+        "track": false,
+        "passThrough": false,
+        "errorOutput": false,
+        "outputs": 0,
+        "x": 1460,
+        "y": 300,
+        "wires": []
+    }
+]

@@ -1,0 +1,232 @@
+[
+    {
+        "id": "291f60e814941d99",
+        "type": "tab",
+        "label": "Lab1 Ex5 (pollen log)",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "ee93f73d39d38f88",
+        "type": "comment",
+        "z": "291f60e814941d99",
+        "name": "Flow 1: every two minutes, HTTP GET of the pollen values and log onto a file",
+        "info": "",
+        "x": 330,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "09ae0eb18dbd1d7b",
+        "type": "inject",
+        "z": "291f60e814941d99",
+        "name": "every 2 minutes",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "120",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 140,
+        "wires": [
+            [
+                "102a4e1d0ad70bc3"
+            ]
+        ]
+    },
+    {
+        "id": "102a4e1d0ad70bc3",
+        "type": "http request",
+        "z": "291f60e814941d99",
+        "name": "OpenMeteo",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=45.4643&longitude=9.1895&current=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&forecast_days=1",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 340,
+        "y": 140,
+        "wires": [
+            [
+                "8aeb52d27a6329e8",
+                "9914c72c8b0aefd7"
+            ]
+        ]
+    },
+    {
+        "id": "8aeb52d27a6329e8",
+        "type": "debug",
+        "z": "291f60e814941d99",
+        "name": "debug 5",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 540,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "9914c72c8b0aefd7",
+        "type": "function",
+        "z": "291f60e814941d99",
+        "name": "pollen values",
+        "func": "// keep only the current pollen values (time + the six concentrations)\nmsg.payload = msg.payload.current\nreturn msg",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 140,
+        "wires": [
+            [
+                "a90ac3adc501581b"
+            ]
+        ]
+    },
+    {
+        "id": "a90ac3adc501581b",
+        "type": "file",
+        "z": "291f60e814941d99",
+        "name": "log onto file",
+        "filename": "lab1-ex5-pollen-log.txt",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": false,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 770,
+        "y": 140,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c361e2871cb4019e",
+        "type": "comment",
+        "z": "291f60e814941d99",
+        "name": "Flow 2: every four minutes, print the logged data",
+        "info": "",
+        "x": 270,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "7e806285c2874a0b",
+        "type": "inject",
+        "z": "291f60e814941d99",
+        "name": "every 4 minutes",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "240",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 300,
+        "wires": [
+            [
+                "085e1d9eb19bef18"
+            ]
+        ]
+    },
+    {
+        "id": "085e1d9eb19bef18",
+        "type": "file in",
+        "z": "291f60e814941d99",
+        "name": "read log",
+        "filename": "lab1-ex5-pollen-log.txt",
+        "filenameType": "str",
+        "format": "lines",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 330,
+        "y": 300,
+        "wires": [
+            [
+                "5e6a379c5dacbc1b"
+            ]
+        ]
+    },
+    {
+        "id": "5e6a379c5dacbc1b",
+        "type": "function",
+        "z": "291f60e814941d99",
+        "name": "skip empty line",
+        "func": "// the file is read one line at a time: the part after the last newline is empty, nothing to convert\nif (msg.payload === \"\") {\n    return null\n}\nreturn msg",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 530,
+        "y": 300,
+        "wires": [
+            [
+                "92ed3f0782d87124"
+            ]
+        ]
+    },
+    {
+        "id": "92ed3f0782d87124",
+        "type": "json",
+        "z": "291f60e814941d99",
+        "name": "",
+        "property": "payload",
+        "action": "obj",
+        "pretty": false,
+        "x": 720,
+        "y": 300,
+        "wires": [
+            [
+                "fece608884ad2af2"
+            ]
+        ]
+    },
+    {
+        "id": "fece608884ad2af2",
+        "type": "debug",
+        "z": "291f60e814941d99",
+        "name": "debug 4",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 880,
+        "y": 300,
+        "wires": []
+    }
+]

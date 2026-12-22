@@ -1,0 +1,117 @@
+[
+    {
+        "id": "57519c1a5021b987",
+        "type": "tab",
+        "label": "Lab1 Ex4 (MQTT max values)",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "9336e02fbcfda9de",
+        "type": "mqtt in",
+        "z": "57519c1a5021b987",
+        "name": "sensor.community",
+        "topic": "neslabpolimi/smartcity/milan",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "4961d9fa209b3e06",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 230,
+        "y": 300,
+        "wires": [
+            [
+                "1a6248ab1d17d0cc",
+                "3afec7da396f4978"
+            ]
+        ]
+    },
+    {
+        "id": "1a6248ab1d17d0cc",
+        "type": "function",
+        "z": "57519c1a5021b987",
+        "name": "save values",
+        "func": "let currTemp = msg.payload.fields.temperature;\nlet currHum = msg.payload.fields.humidity;\nlet currPm25 = msg.payload.fields.pm25;\nlet currPm10 = msg.payload.fields.pm10;\n\nif (currTemp !== undefined && currTemp > context.get(\"temp\")) {\n    context.set(\"temp\", currTemp);\n}\n\nif (currHum !== undefined && currHum > context.get(\"hum\")) {\n    context.set(\"hum\", currHum);\n}\n\nif (currPm25 !== undefined && currPm25 > context.get(\"pm25\")) {\n    context.set(\"pm25\", currPm25);\n}\n\nif (currPm10 !== undefined && currPm10 > context.get(\"pm10\")) {\n    context.set(\"pm10\", currPm10);\n}\n\nmsg.payload = [\n    { temp: context.get(\"temp\") },\n    { hum: context.get(\"hum\") },\n    { pm25: context.get(\"pm25\") },\n    { pm10: context.get(\"pm10\") }\n];\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "// Code added here will be run once\n// whenever the node is started.\n\ncontext.set(\"temp\", 0);\ncontext.set(\"hum\", 0);\ncontext.set(\"pm10\", 0);\ncontext.set(\"pm25\", 0);\n",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 300,
+        "wires": [
+            [
+                "78866b396c3bef73"
+            ]
+        ]
+    },
+    {
+        "id": "78866b396c3bef73",
+        "type": "debug",
+        "z": "57519c1a5021b987",
+        "name": "output print",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 690,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "3afec7da396f4978",
+        "type": "debug",
+        "z": "57519c1a5021b987",
+        "name": "input msg print",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 400,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "4961d9fa209b3e06",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "mqtt.neslab.it",
+        "port": "3200",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    }
+]

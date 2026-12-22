@@ -1,0 +1,206 @@
+[
+    {
+        "id": "a6ad5e3b46e47869",
+        "type": "tab",
+        "label": "Exercise 5-1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "2478466a984a8b19",
+        "type": "chatbot-telegram-receive",
+        "z": "a6ad5e3b46e47869",
+        "bot": "e145681d1fc7e143",
+        "botProduction": "e145681d1fc7e143",
+        "x": 150,
+        "y": 200,
+        "wires": [
+            [
+                "b0e16de351d62ae8",
+                "d31326bce7921640"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "b0e16de351d62ae8",
+        "type": "debug",
+        "z": "a6ad5e3b46e47869",
+        "name": "Show Incoming Msg!",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 700,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "d31326bce7921640",
+        "type": "function",
+        "z": "a6ad5e3b46e47869",
+        "name": "Multi-Output Compute Answer",
+        "func": "if (msg.payload.content == \"What's your name?\") {\n    //Reply directly in a message function\n    msg.payload.content = \"I am the NSDS Telegram Bot!\";\n    // will return outside of the else-ifs\n} else if (msg.payload.content == \"What is the temperature in Milan?\") {\n    return [msg, null, null];\n} else if (msg.payload.content == \"What is the temperature in Rome?\") {\n    return [null, msg, null];\n} else {\n    msg.payload.content = \"I don't get what you're asking...\";\n    // will return outside of the else-ifs\n}\ndelete msg.ts; // timestamp of the received message, it does not belong to the reply\ndelete msg.transport; // the channel the message came from (\"telegram\"), the Telegram Sender sets it again by itself\nmsg.payload.inbound = false; // a received message has inbound = true. false means \"this is a message to send\":\nmsg.payload.fallback = null; // no alternative text for clients that cannot show the content\n\nreturn [null,null,msg];",
+        "outputs": 3,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 280,
+        "wires": [
+            [
+                "33e87f99dc6bdc6d"
+            ],
+            [
+                "865ba358582edbc7"
+            ],
+            [
+                "feaf0157f8931633"
+            ]
+        ]
+    },
+    {
+        "id": "feaf0157f8931633",
+        "type": "chatbot-telegram-send",
+        "z": "a6ad5e3b46e47869",
+        "bot": "e145681d1fc7e143",
+        "botProduction": "e145681d1fc7e143",
+        "track": false,
+        "passThrough": false,
+        "errorOutput": false,
+        "outputs": 0,
+        "x": 1690,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "33e87f99dc6bdc6d",
+        "type": "openweathermap",
+        "z": "a6ad5e3b46e47869",
+        "name": "Weather Milan",
+        "wtype": "current",
+        "lon": "",
+        "lat": "",
+        "city": "Milan",
+        "country": "Italy",
+        "language": "en",
+        "x": 820,
+        "y": 260,
+        "wires": [
+            [
+                "b0e16de351d62ae8",
+                "6f34726c5401273a"
+            ]
+        ]
+    },
+    {
+        "id": "865ba358582edbc7",
+        "type": "openweathermap",
+        "z": "a6ad5e3b46e47869",
+        "name": "Weather Rome",
+        "wtype": "current",
+        "lon": "",
+        "lat": "",
+        "city": "Rome",
+        "country": "Italy",
+        "language": "en",
+        "x": 820,
+        "y": 380,
+        "wires": [
+            [
+                "a35e85e50c179dfd",
+                "b0e16de351d62ae8"
+            ]
+        ]
+    },
+    {
+        "id": "6f34726c5401273a",
+        "type": "function",
+        "z": "a6ad5e3b46e47869",
+        "name": "slice temp Milan",
+        "func": "msg.payload = {\n    tempc : msg.payload.tempc,\n    city : msg.payload.location,\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1140,
+        "y": 260,
+        "wires": [
+            [
+                "192dc8fd0aec516f"
+            ]
+        ]
+    },
+    {
+        "id": "a35e85e50c179dfd",
+        "type": "function",
+        "z": "a6ad5e3b46e47869",
+        "name": "slice temp Rome",
+        "func": "msg.payload = {\n    tempc: msg.payload.tempc,\n    city: msg.payload.location,\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1130,
+        "y": 380,
+        "wires": [
+            [
+                "192dc8fd0aec516f"
+            ]
+        ]
+    },
+    {
+        "id": "192dc8fd0aec516f",
+        "type": "chatbot-message",
+        "z": "a6ad5e3b46e47869",
+        "name": "",
+        "message": [
+            {
+                "message": "The current temperature in {{payload.city}} is {{payload.tempc}}C"
+            }
+        ],
+        "language": "none",
+        "x": 1390,
+        "y": 320,
+        "wires": [
+            [
+                "feaf0157f8931633"
+            ]
+        ]
+    },
+    {
+        "id": "e145681d1fc7e143",
+        "type": "chatbot-telegram-node",
+        "botname": "Node-RED Lab",
+        "polling": "1000",
+        "store": "",
+        "debug": false,
+        "skipMediaFiles": false,
+        "webHook": "",
+        "connectMode": "polling",
+        "storeMessages": true,
+        "enableMissionControl": false,
+        "inspectMessages": true,
+        "chatbotId": ""
+    },
+    {
+        "id": "5eedf7f4d168c443",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-chatbot": "2.0.8",
+            "node-red-node-openweathermap": "1.0.1"
+        }
+    }
+]
