@@ -31,7 +31,14 @@ UID_N="$(id -u "$U")"
 I386=/srv/contiki-i386
 X86=/srv/contiki-x86
 SHARE=/usr/local/share/contiki
-BASE=http://cdimage.ubuntu.com/ubuntu-base/releases/16.04/release
+BASE=https://cdimage.ubuntu.com/ubuntu-base/releases/16.04/release
+# SHA-256 degli archivi scaricati. Ogni archivio viene controllato prima di essere estratto:
+# se la somma non torna lo script si ferma.
+# Ubuntu base: valori del file SHA256SUMS pubblicato nella stessa cartella.
+SUM_BASE_I386=63212a6c552a8eb824a2d46d7f993ef4d52ebd25ee193a1d337ac54cd298c8f8
+SUM_BASE_AMD64=9c160b522568c0c3f2c396cfe7c966f1a63aa1a5e9f6f966a74fdf3571ad49a0
+# Compilatore MSP430: il sito non pubblica una somma, questo e' il valore del file del 22/12/2026.
+SUM_MSPGCC=1cad781aa223552ef33855bfdc3d33f36c98b5e2db68068f5c9ac8bd5fcba08c
 export DEBIAN_FRONTEND=noninteractive
 
 [ "$(id -u)" = 0 ] || { echo "Eseguimi con sudo"; exit 1; }
@@ -82,11 +89,13 @@ in_root() {
 # Scarica ubuntu-base 16.04 e prepara una radice. Nota: debootstrap qui NON funziona,
 # perche' monta /proc dall'interno e sia Rosetta sia qemu vogliono /proc gia' montato.
 make_root() {
-  local R="$1" ARCH="$2"
+  local R="$1" ARCH="$2" SUM="$3" TGZ
   [ -x "$R/bin/sh" ] && return 0
   mkdir -p "$R"
-  wget -q -O /tmp/ubuntu-base.tgz "$BASE/ubuntu-base-16.04.6-base-$ARCH.tar.gz"
-  tar xzf /tmp/ubuntu-base.tgz -C "$R"; rm -f /tmp/ubuntu-base.tgz
+  TGZ=$(mktemp /tmp/ubuntu-base.XXXXXX)
+  wget -q -O "$TGZ" "$BASE/ubuntu-base-16.04.6-base-$ARCH.tar.gz"
+  echo "$SUM  $TGZ" | sha256sum -c --quiet -
+  tar xzf "$TGZ" -C "$R"; rm -f "$TGZ"
   cp /etc/resolv.conf "$R/etc/resolv.conf"
   printf '#!/bin/sh\nexit 101\n' > "$R/usr/sbin/policy-rc.d"; chmod +x "$R/usr/sbin/policy-rc.d"
   mkdir -p "$R/dev/shm"
@@ -96,19 +105,19 @@ iproute2 iputils-ping net-tools ca-certificates libxext6 libxrender1 libxtst6 li
 fonts-dejavu python-serial nano less bzip2 time"
 
 echo "== 4. Ambiente i386 (qemu-user): riserva, e sorgente del compilatore MSP430"
-make_root "$I386" i386
+make_root "$I386" i386 "$SUM_BASE_I386"
 if [ ! -x "$I386/usr/bin/ant" ]; then
   in_root "$I386" "export DEBIAN_FRONTEND=noninteractive; apt-get update -q && apt-get install -y -q --no-install-recommends $PKGS"
 fi
 if [ ! -x "$I386/usr/local/bin/msp430-gcc" ]; then
   # Stesso compilatore MSP430 del Dockerfile del fork (tools/docker/Dockerfile). Sono binari i386.
-  in_root "$I386" "cd /tmp && wget -q http://simonduq.github.io/resources/mspgcc-4.7.2-compiled.tar.bz2 && tar xjf mspgcc-4.7.2-compiled.tar.bz2 -C /tmp && cp -f -r /tmp/msp430/* /usr/local/ && rm -rf /tmp/msp430 /tmp/mspgcc*"
+  in_root "$I386" "cd /tmp && wget -q http://simonduq.github.io/resources/mspgcc-4.7.2-compiled.tar.bz2 && echo '$SUM_MSPGCC  mspgcc-4.7.2-compiled.tar.bz2' | sha256sum -c --quiet - && tar xjf mspgcc-4.7.2-compiled.tar.bz2 -C /tmp && cp -f -r /tmp/msp430/* /usr/local/ && rm -rf /tmp/msp430 /tmp/mspgcc*"
 fi
 echo "$U ALL=(ALL) NOPASSWD: ALL" > "$I386/etc/sudoers.d/$U"; chmod 440 "$I386/etc/sudoers.d/$U"
 grep -q '(i386)' "$I386/etc/bash.bashrc" || echo 'PS1="(i386) $PS1"' >> "$I386/etc/bash.bashrc"
 
 echo "== 5. Ambiente x86_64 (Rosetta): quello principale"
-make_root "$X86" amd64
+make_root "$X86" amd64 "$SUM_BASE_AMD64"
 if [ ! -x "$X86/usr/bin/ant" ]; then
   in_root "$X86" "export DEBIAN_FRONTEND=noninteractive; apt-get update -q && apt-get install -y -q --no-install-recommends $PKGS"
 fi

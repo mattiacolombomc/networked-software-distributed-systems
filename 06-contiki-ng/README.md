@@ -46,6 +46,8 @@ When a pull frees the buffer while a push is suspended, the server has to send t
 
 **What I checked.** A 10-minute simulation without the COOJA window, on the files in this folder: 57 pushes and 56 pulls completed, 15 pushes and 5 pulls suspended and then resumed, values received 1 to 56 in order, no request sent while another was open. The same simulation also runs in the COOJA window.
 
+**Known limit.** The UDP callbacks read the two integers of a message without checking its length. In the simulation every sender uses the same two-integer format, so this never fails there. Code meant for real nodes should discard a datagram whose length is not `2 * sizeof(int)` before reading it.
+
 ## How to run
 
 The code needs the Contiki-NG tree used in the course (`https://bitbucket.org/neslabpolimi/nsds-contiki-ng`, branch `develop`). The `Makefile` expects the folder two levels below the root of that tree (`CONTIKI = ../..`), for example `nsds-contiki-ng/examples/producer-consumer/`.

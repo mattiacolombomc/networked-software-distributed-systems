@@ -101,6 +101,8 @@ All of this on one machine: Apple Silicon Mac, VMPal as hypervisor, Ubuntu 24.04
 - **A real x86_64 machine.** The patches were tested only on x86_64 code translated by Rosetta. I did not try them on an Intel computer with a 64-bit Linux.
 - **Real hardware over USB.** Not tried. The ARM toolchain of the Dockerfile is not installed.
 - **The bridge to the public broker.** Prepared but not tried.
+- **The download checks.** The script verifies the SHA-256 of the two Ubuntu base archives (values from the SHA256SUMS file of the Ubuntu site) and of the MSP430 compiler archive before extracting them. The compiler site publishes no checksum, so that value is the one of the file as downloaded on 22 December 2026. I tested the check on the Ubuntu archive with the right value and with a wrong one. I did not rerun the script with it inside the VM.
+- **The MQTT broker is open.** As in the course VM, Mosquitto listens on port 1883 on every interface and accepts clients without a password, because the simulated nodes reach it through the tunnel interface that exists only while the border router runs. This is meant for a lab VM behind the NAT of the hypervisor. Do not expose the VM to a network you do not control.
 
 The patches change the simulator, so results obtained with them come from a simulator that differs from the one in the course VM. I saw no difference in the behaviour of the examples.
 
