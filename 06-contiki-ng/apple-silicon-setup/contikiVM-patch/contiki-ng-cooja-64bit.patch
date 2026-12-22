@@ -1,0 +1,142 @@
+diff --git a/arch/platform/cooja/platform.c b/arch/platform/cooja/platform.c
+index 591abe67e..28d84303b 100644
+--- a/arch/platform/cooja/platform.c
++++ b/arch/platform/cooja/platform.c
+@@ -254,7 +254,7 @@ Java_org_contikios_cooja_corecomm_CLASSNAME_init(JNIEnv *env, jobject obj)
+  *             responsible Java part (MoteType.java).
+  */
+ JNIEXPORT void JNICALL
+-Java_org_contikios_cooja_corecomm_CLASSNAME_getMemory(JNIEnv *env, jobject obj, jint rel_addr, jint length, jbyteArray mem_arr)
++Java_org_contikios_cooja_corecomm_CLASSNAME_getMemory(JNIEnv *env, jobject obj, jlong rel_addr, jint length, jbyteArray mem_arr)
+ {
+   (*env)->SetByteArrayRegion(
+       env,
+@@ -281,7 +281,7 @@ Java_org_contikios_cooja_corecomm_CLASSNAME_getMemory(JNIEnv *env, jobject obj,
+  *             responsible Java part (MoteType.java).
+  */
+ JNIEXPORT void JNICALL
+-Java_org_contikios_cooja_corecomm_CLASSNAME_setMemory(JNIEnv *env, jobject obj, jint rel_addr, jint length, jbyteArray mem_arr)
++Java_org_contikios_cooja_corecomm_CLASSNAME_setMemory(JNIEnv *env, jobject obj, jlong rel_addr, jint length, jbyteArray mem_arr)
+ {
+   jbyte *mem = (*env)->GetByteArrayElements(env, mem_arr, 0);
+   memcpy((char*) (((long)rel_addr) + referenceVar),
+@@ -353,7 +353,7 @@ Java_org_contikios_cooja_corecomm_CLASSNAME_tick(JNIEnv *env, jobject obj)
+  *             responsible Java part (MoteType.java).
+  */
+ JNIEXPORT void JNICALL
+-Java_org_contikios_cooja_corecomm_CLASSNAME_setReferenceAddress(JNIEnv *env, jobject obj, jint addr)
++Java_org_contikios_cooja_corecomm_CLASSNAME_setReferenceAddress(JNIEnv *env, jobject obj, jlong addr)
+ {
+   referenceVar = (((long)&referenceVar) - ((long)addr));
+ }
+diff --git a/arch/platform/cooja/sys/cooja_mtarch.c b/arch/platform/cooja/sys/cooja_mtarch.c
+index 4a1f78360..d27867461 100644
+--- a/arch/platform/cooja/sys/cooja_mtarch.c
++++ b/arch/platform/cooja/sys/cooja_mtarch.c
+@@ -37,6 +37,57 @@
+ #include <string.h>
+ #include "sys/cooja_mt.h"
+ 
++#if COOJA_MTARCH_UCONTEXT
++/*
++ * 64-bit x86: the hand-written context switch below was designed for 32-bit
++ * x86 (it does not preserve r12-r15, which the JVM relies on, and passes the
++ * thread argument on the stack). On 64-bit hosts the standard ucontext API is
++ * used instead. The stack still lives inside the thread structure, so it is
++ * saved and restored with the rest of the mote memory, as before.
++ */
++#include <signal.h>
++
++static ucontext_t cooja_main_context;
++static struct cooja_mtarch_thread *cooja_running_thread;
++
++static void
++cooja_mtarch_trampoline(void)
++{
++  struct cooja_mtarch_thread *t = cooja_running_thread;
++  t->function(t->data);
++}
++
++void
++cooja_mtarch_start(struct cooja_mtarch_thread *t,
++    void (*function)(void *), void *data)
++{
++  getcontext(&t->context);
++  t->context.uc_stack.ss_sp = t->stack;
++  t->context.uc_stack.ss_size = sizeof(t->stack);
++  t->context.uc_link = NULL;
++  t->function = function;
++  t->data = data;
++  makecontext(&t->context, cooja_mtarch_trampoline, 0);
++}
++
++void
++cooja_mtarch_exec(struct cooja_mtarch_thread *t)
++{
++  cooja_running_thread = t;
++  /* Run the mote with the signal mask of the calling JVM thread. */
++  sigprocmask(SIG_SETMASK, NULL, &t->context.uc_sigmask);
++  swapcontext(&cooja_main_context, &t->context);
++  cooja_running_thread = NULL;
++}
++
++void
++cooja_mtarch_yield(void)
++{
++  swapcontext(&cooja_running_thread->context, &cooja_main_context);
++}
++
++#else /* COOJA_MTARCH_UCONTEXT */
++
+ #ifndef __WORDSIZE
+ #define __WORDSIZE 32
+ #endif /* __WORDSIZE */
+@@ -188,3 +239,5 @@ cooja_mtarch_yield(void)
+   cooja_sw();
+ }
+ /*--------------------------------------------------------------------------*/
++
++#endif /* COOJA_MTARCH_UCONTEXT */
+diff --git a/arch/platform/cooja/sys/cooja_mtarch.h b/arch/platform/cooja/sys/cooja_mtarch.h
+index 2a16c0ae4..9c68a0a2e 100644
+--- a/arch/platform/cooja/sys/cooja_mtarch.h
++++ b/arch/platform/cooja/sys/cooja_mtarch.h
+@@ -35,6 +35,29 @@
+ #ifndef COOJA_MTARCH_H_
+ #define COOJA_MTARCH_H_
+ 
++#if defined(__x86_64__)
++#define COOJA_MTARCH_UCONTEXT 1
++#else
++#define COOJA_MTARCH_UCONTEXT 0
++#endif
++
++#if COOJA_MTARCH_UCONTEXT
++
++#include <ucontext.h>
++
++#ifndef COOJA_MTARCH_STACKSIZE
++#define COOJA_MTARCH_STACKSIZE 8192
++#endif /* COOJA_MTARCH_STACKSIZE */
++
++struct cooja_mtarch_thread {
++  ucontext_t context;
++  void (*function)(void *);
++  void *data;
++  unsigned long stack[COOJA_MTARCH_STACKSIZE];
++};
++
++#else /* COOJA_MTARCH_UCONTEXT */
++
+ #ifndef COOJA_MTARCH_STACKSIZE
+ #define COOJA_MTARCH_STACKSIZE 1024
+ #endif /* COOJA_MTARCH_STACKSIZE */
+@@ -44,6 +67,8 @@ struct cooja_mtarch_thread {
+   unsigned long stack[COOJA_MTARCH_STACKSIZE];
+ };
+ 
++#endif /* COOJA_MTARCH_UCONTEXT */
++
+ struct cooja_mt_thread;
+ 
+ #endif /* COOJA_MTARCH_H_ */
