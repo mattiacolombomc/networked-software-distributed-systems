@@ -1,0 +1,12 @@
+.DS_Store
+target/
+build/
+cmake-build-*/
+.idea/
+.vscode/
+*.class
+*.native
+*.cooja
+obj_cooja/
+obj_native/
+*_cred.json
